@@ -3,6 +3,9 @@
 import DataTable from "@/components/admin/DataTable";
 import StatsCard from "@/components/admin/StatsCard";
 import Button from "@/components/ui/Button";
+import orderService from "@/services/order.service";
+import reviewService from "@/services/review.service";
+import userService from "@/services/user.service";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
@@ -17,50 +20,22 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState({
-    revenue: 12450.8,
-    orders: 156,
-    users: 842,
-    rating: 4.8,
+    revenue: 0,
+    orders: 0,
+    users: 0,
+    rating: 0,
   });
 
-  const recentOrders = [
-    {
-      id: "ORD-123",
-      user: "Alice Martin",
-      total: 45.9,
-      status: "PREPARING",
-      date: new Date(),
-    },
-    {
-      id: "ORD-122",
-      user: "Bob Wilson",
-      total: 22.5,
-      status: "READY",
-      date: new Date(),
-    },
-    {
-      id: "ORD-121",
-      user: "Charlie Brown",
-      total: 89.0,
-      status: "COMPLETED",
-      date: new Date(),
-    },
-    {
-      id: "ORD-120",
-      user: "David Smith",
-      total: 15.0,
-      status: "CANCELLED",
-      date: new Date(),
-    },
-  ];
+  const [recentOrders, setRecentOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const columns = [
     { header: "ID", accessor: "id" },
-    { header: "Client", accessor: "user" },
+    { header: "Client", accessor: (row) => row.user?.name || row.user },
     {
       header: "Total",
       cell: (row) => (
@@ -91,7 +66,8 @@ export default function AdminDashboardPage() {
     },
     {
       header: "Date",
-      cell: (row) => format(row.date, "HH:mm", { locale: fr }),
+      cell: (row) =>
+        format(new Date(row.createdAt || row.date), "HH:mm", { locale: fr }),
     },
     {
       header: "",
@@ -104,6 +80,53 @@ export default function AdminDashboardPage() {
       ),
     },
   ];
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      setLoading(true);
+      try {
+        // Recent orders (limit 5)
+        const recentRes = await orderService.getOrders({ page: 1, limit: 5 });
+        setRecentOrders(recentRes.orders || []);
+
+        // Stats: total orders & revenue
+        const allOrdersRes = await orderService.getOrders({
+          page: 1,
+          limit: 10000,
+        });
+        const allOrders = allOrdersRes.orders || [];
+        const revenue = allOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+        const ordersCount = allOrdersRes.pagination?.total || allOrders.length;
+
+        // Users count
+        const usersRes = await userService.getUsers({ page: 1, limit: 1 });
+        const usersCount = usersRes.pagination?.total || 0;
+
+        // Average rating
+        const reviewsRes = await reviewService.getAllReviews({
+          page: 1,
+          limit: 10000,
+        });
+        const reviews = reviewsRes.reviews || [];
+        const avgRating = reviews.length
+          ? reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length
+          : 0;
+
+        setStats({
+          revenue,
+          orders: ordersCount,
+          users: usersCount,
+          rating: avgRating.toFixed(1),
+        });
+      } catch (err) {
+        console.error("Failed to load dashboard data", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboard();
+  }, []);
 
   return (
     <div className="space-y-10 animate-fade-in">
@@ -172,7 +195,11 @@ export default function AdminDashboardPage() {
               Voir tout
             </Link>
           </div>
-          <DataTable columns={columns} data={recentOrders} />
+          {loading ? (
+            <p className="text-secondary-500">Chargement des données...</p>
+          ) : (
+            <DataTable columns={columns} data={recentOrders} />
+          )}
         </div>
 
         {/* Quick Actions */}

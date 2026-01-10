@@ -1,22 +1,36 @@
 "use client";
 
 import Button from "@/components/ui/Button";
+import orderService from "@/services/order.service";
 import { useAuthStore } from "@/store";
 import { ChefHat, Clock, ShoppingBag, Star, Zap } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export default function UserDashboardPage() {
   const { user } = useAuthStore();
+  const router = useRouter();
 
-  const recentOrders = [
-    {
-      id: "ORD-789",
-      date: "Aujourd&apos;hui",
-      total: 45.0,
-      status: "PREPARING",
-    },
-    { id: "ORD-456", date: "Hier", total: 22.5, status: "COMPLETED" },
-  ];
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchOrders = async () => {
+      if (!user) return;
+      setLoading(true);
+      try {
+        const res = await orderService.getMyOrders();
+        setOrders(res.orders || []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, [user]);
 
   return (
     <div className="space-y-10 animate-fade-in">
@@ -85,38 +99,48 @@ export default function UserDashboardPage() {
           </div>
 
           <div className="space-y-4">
-            {recentOrders.map((order) => (
-              <div
-                key={order.id}
-                className="bg-white p-6 rounded-3xl border border-secondary-100 flex items-center justify-between hover:shadow-xl hover:shadow-secondary-900/5 transition-all"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-secondary-50 rounded-2xl">
-                    <ShoppingBag className="w-6 h-6 text-secondary-400" />
+            {loading ? (
+              <p className="text-secondary-500">Chargement...</p>
+            ) : orders.length === 0 ? (
+              <p className="text-secondary-500">
+                Aucune commande pour le moment.
+              </p>
+            ) : (
+              orders.slice(0, 5).map((order) => (
+                <div
+                  key={order.id}
+                  className="bg-white p-6 rounded-3xl border border-secondary-100 flex items-center justify-between hover:shadow-xl hover:shadow-secondary-900/5 transition-all"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 bg-secondary-50 rounded-2xl">
+                      <ShoppingBag className="w-6 h-6 text-secondary-400" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-secondary-900">
+                        Commande #{order.secretCode || order.id}
+                      </h4>
+                      <p className="text-xs text-secondary-400">
+                        {new Date(order.createdAt).toLocaleString()}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-bold text-secondary-900">
-                      Commande #{order.id}
-                    </h4>
-                    <p className="text-xs text-secondary-400">{order.date}</p>
+                  <div className="text-right space-y-1">
+                    <p className="font-black text-secondary-900">
+                      {order.total} FCFA
+                    </p>
+                    <span
+                      className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${
+                        order.status === "COMPLETED"
+                          ? "bg-green-100 text-green-600"
+                          : "bg-orange-100 text-orange-600"
+                      }`}
+                    >
+                      {order.status === "COMPLETED" ? "Terminé" : "En cours"}
+                    </span>
                   </div>
                 </div>
-                <div className="text-right space-y-1">
-                  <p className="font-black text-secondary-900">
-                    {order.total} FCFA
-                  </p>
-                  <span
-                    className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${
-                      order.status === "COMPLETED"
-                        ? "bg-green-100 text-green-600"
-                        : "bg-orange-100 text-orange-600"
-                    }`}
-                  >
-                    {order.status === "COMPLETED" ? "Terminé" : "En cours"}
-                  </span>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

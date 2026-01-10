@@ -7,7 +7,7 @@ const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = process.env.SMTP_PORT;
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
-const EMAIL_FROM = process.env.EMAIL_FROM || "no-reply@foodfest.local";
+const EMAIL_FROM = process.env.EMAIL_FROM || process.env.EMAIL_FROM;
 
 let transporter = null;
 
@@ -119,15 +119,15 @@ Voir la commande dans le panel admin.`;
 
 export async function sendConfirmationEmail(user, token) {
   try {
-    const backend = process.env.BACKEND_URL || "http://localhost:3005";
+    const backend = process.env.BACKEND_URL || process.env.BACKEND_URL;
     const confirmUrl = `${backend}/api/auth/confirm?token=${token}`;
 
     const subject = "Confirmez votre adresse email";
     const text = `Bonjour ${
       user.name || ""
-    },\n\nMerci de vous être inscrit(e) sur FoodFest. Pour confirmer votre adresse e-mail, cliquez sur le lien suivant : ${confirmUrl}\n\nSi vous n'avez pas créé ce compte, ignorez ce message.`;
+    },\n\nMerci de vous être inscrit(e) sur Dadaba National. Pour confirmer votre adresse e-mail, cliquez sur le lien suivant : ${confirmUrl}\n\nSi vous n'avez pas créé ce compte, ignorez ce message.`;
     const html = `<p>Bonjour ${user.name || ""},</p>
-      <p>Merci de vous être inscrit(e) sur <strong>FoodFest</strong>. Pour confirmer votre adresse e-mail, cliquez sur le lien suivant :</p>
+      <p>Merci de vous être inscrit(e) sur <strong>Dadaba National</strong>. Pour confirmer votre adresse e-mail, cliquez sur le lien suivant :</p>
       <p><a href="${confirmUrl}">Confirmer mon adresse email</a></p>
       <p>Si vous n'avez pas créé ce compte, ignorez ce message.</p>`;
 
@@ -139,7 +139,7 @@ export async function sendConfirmationEmail(user, token) {
 
 export async function sendResetPasswordEmail(user, token) {
   try {
-    const frontend = process.env.FRONTEND_URL || "http://localhost:3001";
+    const frontend = process.env.FRONTEND_URL || process.env.FRONTEND_URL;
     const resetUrl = `${frontend}/reset-password?token=${token}`;
 
     const subject = "Réinitialisation de votre mot de passe";

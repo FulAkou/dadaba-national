@@ -3,7 +3,6 @@
 import { cn } from "@/lib/utils/cn";
 import { useAuthStore } from "@/store";
 import {
-  Bell,
   ChefHat,
   ChevronRight,
   LayoutDashboard,
@@ -17,11 +16,16 @@ import { usePathname } from "next/navigation";
 const Sidebar = () => {
   const pathname = usePathname();
   const logout = useAuthStore((state) => state.logout);
+  const user = useAuthStore((state) => state.user);
 
   const menuItems = [
-    { name: "Vue d&apos;ensemble", href: "/dashboard", icon: LayoutDashboard },
+    {
+      name: "Vue d&apos;ensemble",
+      href: user ? `/dashboard/${user.id}` : "/dashboard",
+      icon: LayoutDashboard,
+      startsWith: "/dashboard",
+    },
     { name: "Mes Commandes", href: "/orders", icon: ShoppingBag },
-    { name: "Notifications", href: "/notifications", icon: Bell },
     { name: "Mon Profil", href: "/profile", icon: User },
   ];
 
@@ -40,7 +44,9 @@ const Sidebar = () => {
       {/* Nav */}
       <nav className="flex-grow px-6 space-y-2">
         {menuItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive = item.startsWith
+            ? pathname.startsWith(item.startsWith)
+            : pathname === item.href;
           return (
             <Link
               key={item.href}

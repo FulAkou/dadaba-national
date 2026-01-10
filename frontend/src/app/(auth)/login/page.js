@@ -39,7 +39,7 @@ export default function LoginPage() {
       ) {
         router.push("/admin");
       } else {
-        router.push("/dashboard");
+        router.push(`/dashboard/${response.user.id}`);
       }
     } catch (error) {
       const errorMsg =

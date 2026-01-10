@@ -28,11 +28,99 @@ export default function AdminApplicationsPage() {
     }
   };
 
-  const handleDownloadCV = (app) => {
-    if (app.cvUrl) {
-      window.open(app.cvUrl, "_blank");
-    } else {
+  const handleDownloadCV = async (app) => {
+    if (!app.cvUrl) {
       toast.error("Aucun CV disponible pour ce candidat");
+      return;
+    }
+
+    console.log("Downloading CV, URL:", app.cvUrl);
+
+    // Détecte si l'URL est du même origin que l'app (donc nécessite peut-être cookies)
+    let isSameOrigin = false;
+    try {
+      const u = new URL(app.cvUrl, window.location.href);
+      isSameOrigin = u.origin === window.location.origin;
+    } catch (e) {
+      /* ignore invalid URL */
+    }
+
+    try {
+      // Récupère le fichier en mode CORS et suit les redirections
+      const res = await fetch(app.cvUrl, {
+        mode: "cors",
+        redirect: "follow",
+        credentials: isSameOrigin ? "include" : "omit",
+      });
+
+      console.log("CV fetch response:", res.status, res.statusText);
+      console.log("Response Content-Type:", res.headers.get("content-type"));
+      console.log(
+        "Response AC-Allow-Origin:",
+        res.headers.get("access-control-allow-origin")
+      );
+
+      if (!res.ok) {
+        // Lecture du corps pour aider au debug (si présent)
+        let text = null;
+        try {
+          text = await res.text();
+        } catch (e) {
+          /* ignore */
+        }
+        console.error("CV fetch failed", {
+          status: res.status,
+          statusText: res.statusText,
+          body: text,
+          url: app.cvUrl,
+        });
+        toast.error(
+          `Erreur lors de la récupération (${res.status} ${res.statusText})`
+        );
+        // Tentative de fallback en ouvrant l'URL directement
+        try {
+          window.open(app.cvUrl, "_blank");
+        } catch (e) {
+          toast.error("Impossible d'ouvrir le fichier en fallback");
+        }
+        return;
+      }
+
+      const blob = await res.blob();
+
+      // Détermine le nom de fichier depuis l'URL ou fallback
+      const urlParts = app.cvUrl.split("/");
+      const rawName = urlParts[urlParts.length - 1].split("?")[0];
+      const extension = (rawName.match(/\.[a-z0-9]+$/i) || [".pdf"])[0];
+      const filename = `${app.firstName}_${app.lastName}_CV${extension}`;
+
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+
+      toast.success("Téléchargement démarré");
+    } catch (err) {
+      console.error("Download CV failed (exception)", err);
+      // Cas fréquent: erreur CORS -> message type "Failed to fetch"
+      if (err && err.message && err.message.includes("Failed to fetch")) {
+        toast.error(
+          "Échec: vérifiez le CORS ou si l'URL est accessible depuis le navigateur (voir onglet Réseau)"
+        );
+      } else {
+        toast.error(err.message || "Impossible de récupérer le fichier");
+      }
+
+      // Fallback: ouvrir l'URL dans un nouvel onglet (peut contourner CORS)
+      try {
+        window.open(app.cvUrl, "_blank");
+      } catch (e) {
+        toast.error("Impossible d'ouvrir le CV en fallback");
+      }
     }
   };
 
@@ -73,7 +161,7 @@ export default function AdminApplicationsPage() {
       header: "Date",
       cell: (row) => (
         <span className="text-sm text-secondary-600">
-          {new Date(row.date).toLocaleDateString()}
+          {new Date(row.createdAt).toLocaleDateString()}
         </span>
       ),
     },

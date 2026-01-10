@@ -13,7 +13,7 @@ const userService = {
   },
 
   updateProfile: async (userData) => {
-    const response = await api.patch(ENDPOINTS.USERS.UPDATE_PROFILE, userData);
+    const response = await api.put(ENDPOINTS.USERS.UPDATE_PROFILE, userData);
     return response.data;
   },
 

@@ -113,7 +113,7 @@ const Navbar = () => {
               >
                 Déconnexion
               </Button>
-              <Link href="/dashboard">
+              <Link href={user ? `/dashboard/${user.id}` : "/dashboard"}>
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 border-2 border-primary-200">
                   <User className="w-5 h-5" />
                 </div>

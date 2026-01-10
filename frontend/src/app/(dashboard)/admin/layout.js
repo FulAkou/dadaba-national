@@ -22,7 +22,7 @@ export default function AdminLayout({ children }) {
   useEffect(() => {
     if (!isLoading && isAuthenticated && !isAdmin) {
       // Redirect to user dashboard if not admin
-      router.push("/dashboard");
+      router.push(user ? `/dashboard/${user.id}` : "/");
     }
   }, [isAdmin, isAuthenticated, isLoading, router]);
 

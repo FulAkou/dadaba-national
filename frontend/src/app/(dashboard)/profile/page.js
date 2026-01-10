@@ -23,15 +23,28 @@ export default function ProfilePage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Client-side basic validation for telephone (backend expects 10 digits)
+    if (formData.telephone && !/^[0-9]{10}$/.test(formData.telephone)) {
+      toast.error(
+        "Le numéro de téléphone doit contenir exactement 10 chiffres"
+      );
+      return;
+    }
+
     setIsLoading(true);
     try {
       const response = await userService.updateProfile(formData);
-      setUser(response.user);
+      // backend returns the updated user object directly (not { user })
+      setUser(response);
       toast.success("Profil mis à jour avec succès !");
     } catch (error) {
-      toast.error(
-        error.response?.data?.message || "Erreur lors de la mise à jour"
-      );
+      // Prefer backend validation message when available
+      const msg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        "Erreur lors de la mise à jour";
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }
